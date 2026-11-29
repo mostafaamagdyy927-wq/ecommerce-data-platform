@@ -1,10 +1,15 @@
 -- 08_clean_sources.sql
--- Registers the scraping source and creates one unified view over all sources.
--- Safe to run many times.
+-- Registers every source that lands in raw.scraped_products, plus one unified
+-- view over all sources. Safe to run many times.
 
 INSERT INTO dwh.dim_source (source_name, data_origin, description)
-VALUES ('books_to_scrape', 'scraped',
-        'books.toscrape.com scraped catalogue (demo site). Prices are in GBP.')
+VALUES
+    ('books_to_scrape', 'scraped',
+     'books.toscrape.com scraped catalogue (demo site). Prices are in GBP.'),
+    ('btech', 'scraped',
+     'B.TECH Egypt product catalogue (scraped CSV, one row per seller offer). Prices are in EGP.'),
+    ('jumia', 'scraped',
+     'Jumia Egypt product catalogue (scraped CSV). Prices are in EGP; no old price is published.')
 ON CONFLICT (source_name) DO NOTHING;
 
 CREATE OR REPLACE VIEW dwh.v_price_history AS
