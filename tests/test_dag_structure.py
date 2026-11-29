@@ -12,18 +12,29 @@ from pathlib import Path
 DAG_PATH = Path(__file__).resolve().parents[1] / "airflow" / "dags" / "depi_pipeline_dag.py"
 
 EXPECTED_TASKS = {
+    "scrape_btech",
+    "scrape_jumia",
     "extract_api",
     "load_books",
     "load_olist",
+    "load_btech",
+    "load_jumia",
     "transform_all",
+    "price_matching",
+    "price_intelligence",
     "quality_checks",
 }
 
 EXPECTED_MODULES = {
+    "extract.daily_scrape",
     "extract.api_client",
     "load.books_loader",
     "load.olist_loader",
+    "load.btech_loader",
+    "load.jumia_loader",
     "transform.run_all",
+    "ml.price_matching",
+    "ml.price_intelligence",
     "quality.run_checks",
 }
 
@@ -104,8 +115,11 @@ def test_run_helper_stops_on_first_error_and_enters_the_project():
 
 def test_quality_gate_runs_last():
     source = dag_source()
-    assert ">> transform_all >> quality_checks" in source
-    assert "[extract_api, load_books, load_olist] >> transform_all" in source
+    assert "transform_all >> price_matching >> price_intelligence >> quality_checks" in source
+    assert (
+        "[extract_api, load_books, load_olist, load_btech, load_jumia] >> transform_all"
+        in source
+    )
 
 
 def test_quality_task_receives_the_run_id():
@@ -120,3 +134,9 @@ def test_no_task_overrides_the_batch_id():
         assert "env" not in keyword_names, (
             "do not pin PIPELINE_BATCH_ID per task: it makes every run a new batch"
         )
+
+
+def test_scrapes_run_before_their_loaders():
+    source = dag_source()
+    assert "scrape_btech >> load_btech" in source
+    assert "scrape_jumia >> load_jumia" in source
