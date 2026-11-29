@@ -95,24 +95,24 @@ CHECKS: tuple[Check, ...] = (
     Check(
         name="raw_sources_loaded",
         severity=ERROR,
-        description="Each of the three sources has at least one raw batch",
+        description="Each of the five sources has at least one raw batch",
         sql="""
             SELECT (SELECT count(DISTINCT source_name) FROM raw.api_products)
                  + (SELECT count(DISTINCT source_name) FROM raw.scraped_products)
                  + (SELECT count(DISTINCT source_name) FROM raw.olist_products)
         """,
-        min_value=Decimal(3),
+        min_value=Decimal(5),
     ),
     Check(
         name="clean_sources_present",
         severity=ERROR,
-        description="dim_source has products for the three sources",
+        description="dim_source has products for the five sources",
         sql="""
             SELECT count(DISTINCT s.source_name)
             FROM dwh.dim_source s
             JOIN dwh.dim_product p ON p.source_key = s.source_key
         """,
-        min_value=Decimal(3),
+        min_value=Decimal(5),
     ),
     Check(
         name="products_per_source",
@@ -142,9 +142,9 @@ CHECKS: tuple[Check, ...] = (
     Check(
         name="unified_view_sources",
         severity=ERROR,
-        description="dwh.v_price_history returns all three sources",
+        description="dwh.v_price_history returns all five sources",
         sql="SELECT count(DISTINCT source_name) FROM dwh.v_price_history",
-        min_value=Decimal(3),
+        min_value=Decimal(5),
     ),
     Check(
         name="missing_titles",
@@ -212,7 +212,7 @@ CHECKS: tuple[Check, ...] = (
     Check(
         name="currency_mismatch",
         severity=ERROR,
-        description="Each source keeps its own currency (GBP / USD / BRL)",
+        description="Each source keeps its own currency (GBP / USD / BRL / EGP)",
         sql="""
             SELECT count(*)
             FROM dwh.fact_price_snapshot f
@@ -221,6 +221,8 @@ CHECKS: tuple[Check, ...] = (
             WHERE (s.source_name = 'books_to_scrape' AND f.currency <> 'GBP')
                OR (s.source_name = 'dummyjson_api'   AND f.currency <> 'USD')
                OR (s.source_name = 'olist_csv'       AND f.currency <> 'BRL')
+               OR (s.source_name = 'btech'           AND f.currency <> 'EGP')
+               OR (s.source_name = 'jumia'           AND f.currency <> 'EGP')
         """,
         max_value=Decimal(0),
     ),
@@ -263,6 +265,13 @@ CHECKS: tuple[Check, ...] = (
             WHERE last_seen < now() - interval '7 days'
         """,
         max_value=Decimal(0),
+    ),
+    Check(
+        name="cross_store_matches",
+        severity=WARN,
+        description="At least one product is comparable across B.TECH and Jumia",
+        sql="SELECT count(*) FROM dwh.v_price_comparison",
+        min_value=Decimal(1),
     ),
     Check(
         name="products_without_snapshot",
