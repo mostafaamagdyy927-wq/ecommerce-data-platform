@@ -1,5 +1,5 @@
-"""DEPI pipeline DAG: extract -> raw -> clean -> matching -> price intelligence ->
-data quality, every day at 02:00 Cairo.
+"""DEPI pipeline DAG: scrape -> extract/load -> raw -> clean -> matching -> price
+intelligence -> data quality, every day at 02:00 Cairo.
 
 The DAG does not import project code. Every task is a shell command that runs one
 module from the project folder mounted at /opt/airflow/project, using the
@@ -9,6 +9,14 @@ Batch ids: every source derives its batch id from the data it just read (the API
 response, data/raw/books_raw.json, the B.TECH / Jumia CSVs, the Olist CSVs), so
 a run with unchanged input stores nothing twice. PIPELINE_BATCH_ID still
 overrides all of them when it is set.
+
+Daily scrape: scrape_btech and scrape_jumia pull a small fixed number of
+products per site per day (src/extract/daily_scrape.py, default 50) into dated
+files under data/raw/. The matching loader reads the newest dated file, so every
+day is a new batch and each product gets a new daily price snapshot. The scraper
+stops with a WARNING when a site refuses (HTTP 401/403/429/503 or a challenge
+page); a fully blocked site writes no file, the loader then re-reads the last
+file, and the rest of the pipeline keeps running.
 """
 
 from __future__ import annotations
@@ -33,7 +41,7 @@ def run(*commands: str) -> str:
 
 with DAG(
     dag_id=DAG_ID,
-    description="E-commerce price platform: raw -> clean -> price intelligence -> data quality (5 sources)",
+    description="E-commerce price platform: scrape -> raw -> clean -> price intelligence -> data quality (5 sources)",
     schedule=SCHEDULE,
     start_date=datetime(2026, 11, 1, tzinfo=CAIRO),
     catchup=False,
@@ -47,6 +55,20 @@ with DAG(
     tags=["depi", "ecommerce", "pipeline"],
     doc_md=__doc__,
 ) as dag:
+
+    # 0) Daily capped scrape: a fixed number of products per site into dated
+    #    raw CSVs. Stops politely on blocks; never pulls the whole catalog.
+    scrape_btech = BashOperator(
+        task_id="scrape_btech",
+        bash_command=run("python -m extract.daily_scrape --site btech"),
+        append_env=True,
+    )
+
+    scrape_jumia = BashOperator(
+        task_id="scrape_jumia",
+        bash_command=run("python -m extract.daily_scrape --site jumia"),
+        append_env=True,
+    )
 
     # 1) Extract: five sources in parallel, each into its own raw table.
     extract_api = BashOperator(
@@ -107,5 +129,7 @@ with DAG(
         append_env=True,
     )
 
+    scrape_btech >> load_btech
+    scrape_jumia >> load_jumia
     [extract_api, load_books, load_olist, load_btech, load_jumia] >> transform_all
     transform_all >> price_matching >> price_intelligence >> quality_checks

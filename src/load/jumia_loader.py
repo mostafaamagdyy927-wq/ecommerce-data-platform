@@ -1,7 +1,8 @@
 """Load the Jumia products CSV into the raw layer (raw.scraped_products).
 
-The CSV is already extracted (scraped earlier), so there is no extract step:
-this loader reads the file and stores each row as JSONB, untouched.
+The CSV is already extracted: either the one-time full file or the newest
+dated daily file written by src/extract/daily_scrape.py (the newest dated file
+wins). The loader reads the file and stores each row as JSONB, untouched.
 
 Idempotent: the batch id comes from the file content, so loading the same CSV
 twice stores the batch once. A new CSV (new content) becomes a new batch.
@@ -25,7 +26,9 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / ".env")
 
 SOURCE_NAME = "jumia"
-INPUT_FILE = ROOT / "data" / "raw" / "Jumia_combined_data.csv"
+INPUT_DIR = ROOT / "data" / "raw"
+FALLBACK_FILE = INPUT_DIR / "Jumia_combined_data.csv"
+DAILY_GLOB = "jumia_daily_*.csv"
 REQUIRED_FIELDS = ("product_description", "product_price", "product_url")
 
 logging.basicConfig(
@@ -52,12 +55,28 @@ def get_engine():
     return create_engine(url)
 
 
-def load_rows():
-    if not INPUT_FILE.exists():
-        raise FileNotFoundError(f"Input file not found: {INPUT_FILE}")
 
+def find_input_file():
+    """The newest dated daily file wins; the one-time full CSV is the fallback.
+
+    Dated files sort by name because the date is ISO (e.g. 2026-11-29).
+    A day with no new scrape simply re-reads the last file, and the batch-id
+    check below stores nothing twice.
+    """
+    daily = sorted(INPUT_DIR.glob(DAILY_GLOB))
+    if daily:
+        return daily[-1]
+    return FALLBACK_FILE
+
+
+def load_rows():
+    input_file = find_input_file()
+    if not input_file.exists():
+        raise FileNotFoundError(f"Input file not found: {input_file}")
+
+    log.info("Reading input file: %s", input_file.name)
     # utf-8-sig strips the BOM the file starts with
-    with INPUT_FILE.open("r", encoding="utf-8-sig", newline="") as file:
+    with input_file.open("r", encoding="utf-8-sig", newline="") as file:
         rows = list(csv.DictReader(file))
 
     if not rows:
