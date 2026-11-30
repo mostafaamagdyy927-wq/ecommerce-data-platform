@@ -111,6 +111,22 @@ def extract_model(title: str | None) -> str | None:
 def extract_variant(title: str | None) -> list[str]:
     """Storage / memory tokens, sorted: ['128gb', '4gb'].
 
+    Stores write the same variant many ways: "256 GB", "256GB/8GB",
+    "256G/8GB", "8ram / 256 GB", "6 RAM", "4g-ram-64gb". Each is turned into
+    "<number>gb" first, so they all read the same way.
+    """
+    if not title:
+        return []
+    text = str(title).lower()
+    # "256G/8GB" -> "256GB/8GB" (only 2-4 digits followed by a slash, so "4G" the network is untouched)
+    text = re.sub(r"(\d{2,4})\s*g(?=\s*/)", r"\1gb", text)
+    # "8ram", "6 RAM", "4g-ram" -> "8gb", "6gb", "4gb" (not after a letter, so "A07 Ram" is safe)
+    text = re.sub(r"(?<![a-z\d.])(\d+)\s*g?b?[\s-]*ram\b", r" \1gb ", text)
+    # "128GB/6GB" and "128gb4gb" both become " 128gb 6gb "
+    joined = re.sub(r"(\d+)\s*(gb|tb|mb)", r" \1\2 ", text)
+    return sorted({token for token in normalize(joined) if CAPACITY.match(token)})
+    """Storage / memory tokens, sorted: ['128gb', '4gb'].
+
     B.TECH writes "256 GB", Jumia writes "128GB/6GB"; joining a number to its
     unit first makes both read the same way.
     """
