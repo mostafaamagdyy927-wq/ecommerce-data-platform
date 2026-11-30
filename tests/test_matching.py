@@ -75,3 +75,16 @@ def test_missing_variant_on_one_side_still_compares():
 def test_accessory_detection_words():
     assert is_accessory("Protective cover for iPhone 15")
     assert not is_accessory("Apple iPhone 15 128GB")
+
+
+def test_variant_written_in_different_ways_reads_the_same():
+    expected = ["256gb", "8gb"]
+    assert extract_variant("Galaxy A17 Dual SIM 4G 256G/8GB - Grey") == expected
+    assert extract_variant("Galaxy A17- 6.7-inch 8ram / 256 GB ,50mp") == expected
+    assert extract_variant("Galaxy A07 6 RAM ,128GB Black.") == ["128gb", "6gb"]
+    assert extract_variant("oppo-a6x-dual-sim-4g-ice-blue-4g-ram-64gb") == ["4gb", "64gb"]
+
+
+def test_model_name_is_not_read_as_ram():
+    # "A07 Ram 6" must not turn the model code A07 into "07gb".
+    assert "07gb" not in extract_variant("Samsung A07 Ram 6 / 128 Black")
