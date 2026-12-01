@@ -41,6 +41,13 @@ ERROR = "error"
 
 FOREST_SIGNAL = "statistical_outlier"
 
+# Olist has no product titles and no price history, so a price far from its
+# category is an estimate, not evidence. Those two signals stay visible but
+# are reported as info instead of warn (measured precision on a labelled
+# sample: price_outlier 1/10, statistical_outlier 0/10).
+LOW_CONFIDENCE_SOURCES = {"olist_csv"}
+LOW_CONFIDENCE_SIGNALS = {"price_outlier", FOREST_SIGNAL}
+
 SOURCE_SQL = text(
     """
     SELECT product_key, source_name, batch_id, category, category_label, title,
@@ -299,13 +306,19 @@ def detect(rows, rules: Rules = DEFAULT_RULES) -> list[dict]:
             found.append(outlier)
         found.extend(forest.get(row["product_key"], []))
         for signal in found:
+            severity = signal.severity
+            if (
+                row["source_name"] in LOW_CONFIDENCE_SOURCES
+                and signal.signal in LOW_CONFIDENCE_SIGNALS
+            ):
+                severity = INFO
             anomalies.append(
                 {
                     "product_key": row["product_key"],
                     "source_name": row["source_name"],
                     "batch_id": row["batch_id"],
                     "signal": signal.signal,
-                    "severity": signal.severity,
+                    "severity": severity,
                     "metric": signal.metric,
                     "detail": signal.detail,
                 }
