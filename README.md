@@ -87,3 +87,43 @@ no personal data is collected.
 - `airflow/dags`: the pipeline DAG
 - `tests`: unit tests
 - `docs`, `dashboard`: Power BI plan and notes
+
+## Evaluation
+
+Both ML components were measured on hand-labelled samples. The labels are
+manual judgements made from product titles and prices, not ground truth from
+the stores.
+
+### Product matching (src/ml/evaluate_matching.py)
+
+The matcher is conservative by design: a wrong match is worse than a missing
+one. It is high-precision, and recall was not measured.
+
+* 31 candidate pairs were reviewed by hand.
+* Of the pairs the matcher compared (same variant: storage, RAM), 11 of 11
+  were correct.
+* 4 blocked pairs were truly the same product. The cause was variant formats
+  the parser did not read ("256G/8GB", "8ram", "6 RAM", "4g-ram-64gb"). The
+  parser was fixed and covered by tests.
+
+### Price anomaly detection (src/ml/evaluate_anomalies.py)
+
+10 flags per signal were sampled and labelled (1 = the flag is justified).
+
+| Signal               | Justified | Note                                         |
+|----------------------|-----------|----------------------------------------------|
+| extreme_claim        | 9 / 10    | Jumia and B.TECH discounts                   |
+| fake_discount        | 10 / 10   | dummyjson data, short price history          |
+| price_outlier        | 1 / 10    | almost all on Olist, categories are broad    |
+| statistical_outlier  | 0 / 10    | Isolation Forest on Olist                    |
+
+Limits:
+
+* The sample is 10 per signal, not proportional to how often each signal fires.
+  Do not read the average as one overall precision.
+* Olist has no product titles and no price history, so an expensive item in a
+  broad category is an unusual price, not a wrong one.
+* price_outlier and statistical_outlier on Olist are therefore reported as
+  `info`, not `warn`.
+* price_outlier on Jumia and statistical_outlier on Jumia, B.TECH and
+  Books to Scrape were not evaluated.
