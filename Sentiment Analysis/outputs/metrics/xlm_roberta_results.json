@@ -1,0 +1,37 @@
+{
+    "model": "FacebookAI/xlm-roberta-base",
+    "best_validation_macro_f1": 0.7076332400151957,
+    "test_accuracy": 0.8498490945674044,
+    "test_precision": 0.6953018280719657,
+    "test_recall": 0.7208430255032611,
+    "test_macro_f1": 0.7047402562235887,
+    "history": [
+        {
+            "epoch": 1,
+            "train_loss": 0.656902943847455,
+            "val_loss": 0.537529885439086,
+            "val_accuracy": 0.8543762575452716,
+            "val_precision": 0.6965367321459692,
+            "val_recall": 0.722819695275911,
+            "val_macro_f1": 0.7076332400151957
+        },
+        {
+            "epoch": 2,
+            "train_loss": 0.5239244192274017,
+            "val_loss": 0.5819816395136297,
+            "val_accuracy": 0.8604124748490946,
+            "val_precision": 0.6903441174229039,
+            "val_recall": 0.7047574283273083,
+            "val_macro_f1": 0.6946839198203661
+        },
+        {
+            "epoch": 3,
+            "train_loss": 0.4656029655336865,
+            "val_loss": 0.5541938226726243,
+            "val_accuracy": 0.8578973843058351,
+            "val_precision": 0.6950052747182682,
+            "val_recall": 0.7173885690411397,
+            "val_macro_f1": 0.7048170123523435
+        }
+    ]
+}
