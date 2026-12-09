@@ -5,7 +5,7 @@ sources, loads them into the raw layer, cleans them into the `dwh` warehouse,
 matches products across stores, runs the price intelligence step, and finishes
 with the data quality gate that can fail the run.
 
-The same flow as a picture: [`docs/architecture.png`](architecture.png).
+The same flow as a picture: [`docs/architecture.jpeg`](architecture.jpeg).
 
 ## Task order
 
@@ -153,13 +153,9 @@ Two compose files: `docker-compose.yml` runs the warehouse, and
    docker compose up -d
    ```
 
-   `sql/01_raw_schema.sql`, `sql/02_clean_schema.sql` and `sql/04_raw_olist.sql`
-   run automatically the first time the `postgres_data` volume is created.
-   `sql/raw_scraped_03.sql` is not mounted, so apply it once by hand:
-
-   ```bash
-   docker compose exec -T postgres sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < sql/raw_scraped_03.sql
-   ```
+   `sql/01_raw_schema.sql`, `sql/02_clean_schema.sql`, `sql/raw_scraped_03.sql`
+   and `sql/04_raw_olist.sql` run automatically the first time the
+   `postgres_data` volume is created, so nothing needs applying by hand.
 
    Without that table the three scraping loaders have nowhere to write.
 
