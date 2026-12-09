@@ -89,7 +89,7 @@ no personal data is collected.
 - `src/quality`: data quality checks
 - `airflow/dags`: the pipeline DAG
 - `tests`: unit tests
-- `docs`, `dashboard`: Power BI plan and notes
+- `docs`: Airflow notes, ERD, architecture diagram and the SRS; `api`, `dashboard`: placeholders, the Power BI report is built outside the repo on the `dwh` views
 
 ## Documentation
 
