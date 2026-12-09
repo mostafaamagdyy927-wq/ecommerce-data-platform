@@ -18,6 +18,9 @@ raw, cleans and validates it, stores it in a warehouse, and produces price
 intelligence for a dashboard.
 
 ## Architecture
+
+![Pipeline architecture: five sources feed the raw layer, transform_all cleans and loads the dwh warehouse, price matching and price intelligence build the marts, and the Power BI dashboard reads them. The whole flow runs as one Airflow DAG.](docs/architecture.jpeg)
+
 Sources -> Raw -> Clean (transform) -> Warehouse (dwh) -> Price Intelligence -> Dashboard
 
 Everything is orchestrated by one Apache Airflow DAG (`depi_pipeline`):
@@ -47,7 +50,7 @@ the original records are always kept.
   with the price history.
 - Anomaly detection: category price statistics and an Isolation Forest.
 
-Open work: measuring the matching accuracy on a hand-labeled sample.
+Matching accuracy was measured on a hand-labelled sample, see Evaluation below.
 
 ## Data Quality
 `python -m quality.run_checks` runs 16 checks (sources loaded, no missing
@@ -87,6 +90,14 @@ no personal data is collected.
 - `airflow/dags`: the pipeline DAG
 - `tests`: unit tests
 - `docs`, `dashboard`: Power BI plan and notes
+
+## Documentation
+
+- [Architecture diagram](docs/architecture.jpeg)
+- [Project infographic](docs/infografic.jpeg)
+- [Airflow pipeline and the data quality gate](docs/airflow.md)
+- [Data warehouse ERD](docs/erd.md)
+- [Software Requirements Specification](docs/SRS%20ecommerce-data-platform.pdf)
 
 ## Evaluation
 
