@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E-Commerce Price Intelligence · React</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone@7.26.4/babel.min.js" crossorigin></script>
+<style>
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --panel2:#f2f4f7; --line:#e4e7ec;
+  --text:#101828; --muted:#667085; --accent:#3b5bdb;
+  --good:#0e9f6e; --radius:12px;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.04);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1120px;margin:0 auto;padding:44px 24px 72px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:650}
+h1{font-size:36px;margin:12px 0;letter-spacing:-.025em;font-weight:650;line-height:1.1}
+.lede{color:var(--muted);font-size:15px;line-height:1.65;max-width:720px;margin:0}
+.meta{display:flex;gap:20px;flex-wrap:wrap;margin:22px 0 0;padding:16px 0 0;
+      border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
+.meta b{color:var(--text);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:24px 0 16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+.kpi .label{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;min-height:2.4em}
+.kpi .value{font-size:26px;font-weight:650;letter-spacing:-.02em;margin-top:8px;font-variant-numeric:tabular-nums}
+.kpi .hint{font-size:11.5px;color:var(--muted);margin-top:8px}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}
+.grid div{min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+      padding:22px;box-shadow:var(--shadow);min-width:0}
+.card h2{font-size:15px;margin:0 0 6px;font-weight:600;letter-spacing:-.01em}
+.card p.sub{font-size:12.5px;color:var(--muted);margin:0 0 18px;line-height:1.6}
+canvas{max-width:100%!important}
+.tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.tablewrap table{min-width:420px}
+.legend{display:grid;gap:9px;margin-top:14px}
+.legend .row{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text)}
+.legend .sw{width:10px;height:10px;border-radius:3px}
+.legend .ct{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);
+   font-weight:600;padding:0 12px 10px;border-bottom:1px solid var(--line)}
+th.r,td.r{text-align:right}
+td{padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fafbfc}
+select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;
+       padding:8px 10px;font-size:12.5px;font-family:inherit;max-width:100%}
+.err{background:#fef3f2;border:1px solid #fecdca;color:#912018;border-radius:var(--radius);
+     padding:14px 16px;font-size:13px;line-height:1.6;margin-bottom:16px}
+.err code{background:#fff;border:1px solid #fecdca;padding:2px 6px;border-radius:5px;font-size:12px}
+.foot{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
+      color:var(--muted);font-size:12px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+body{transition:background .18s ease,color .18s ease}
+[data-theme="dark"]{
+  --bg:#0b0f16; --panel:#121824; --panel2:#161e2c; --line:#22304a;
+  --text:#e8eef8; --muted:#8fa3bf; --accent:#4d9dff;
+  --shadow:0 1px 2px rgba(0,0,0,.5);
+}
+[data-theme="dark"] tbody tr:hover td{background:#161e2c}
+[data-theme="dark"] select{background:var(--panel2)}
+[data-theme="dark"] .err{background:#2a1620;border-color:#6b2b3a;color:#ffd7de}
+[data-theme="dark"] .err code{background:#1b0f16;border-color:#6b2b3a}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.toggle{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:999px;
+        padding:8px 14px;font-size:12.5px;font-family:inherit;font-weight:550;cursor:pointer;
+        box-shadow:var(--shadow)}
+.toggle:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:900px){
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .grid{grid-template-columns:1fr}
+  h1{font-size:27px}
+  .wrap{padding:28px 16px 48px}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+const ChartJS = window.Chart;   /* the library; the wrapper below is ChartBox */
+const nf = new Intl.NumberFormat("en-US");
+
+const API = new URLSearchParams(location.search).get("api")
+  || (location.protocol === "file:" ? "http://127.0.0.1:8000" : "");
+
+async function get(path) {
+  const res = await fetch(API + path);
+  if (!res.ok) throw new Error(path + " → HTTP " + res.status);
+  return res.json();
+}
+
+/* ---------- shared chart.js theme ---------- */
+const PALETTES = {
+  light: { GRID:"#eef1f5", MUTED:"#667085", TEXT:"#101828", BLUE:"#3b5bdb",
+           TT_BG:"#ffffff", TT_BD:"#e4e7ec", SCATTER:"rgba(59,91,219,.75)",
+           FILL:"rgba(59,91,219,.12)", GREEN:"#0e9f6e", V_NH:"#9aa7c7", V_NR:"#98a2b3" },
+  dark:  { GRID:"#1c2740", MUTED:"#8fa3bf", TEXT:"#e8eef8", BLUE:"#4d9dff",
+           TT_BG:"#161e2c", TT_BD:"#22304a", SCATTER:"rgba(77,157,255,.85)",
+           FILL:"rgba(77,157,255,.14)", GREEN:"#35d0a5", V_NH:"#3f6f9e", V_NR:"#5b6b85" }
+};
+let P = PALETTES[localStorage.getItem("theme") || "light"] || PALETTES.light;
+function usePalette(t) { P = PALETTES[t] || PALETTES.light; }
+function verdictColor(name) {
+  const map = {
+    "Unverifiable": P.BLUE, "No history yet": P.V_NH,
+    "No real drop": P.V_NR, "Verified drop": P.GREEN
+  };
+  return map[name] || P.BLUE;
+}
+function BASE() {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: P.TT_BG, borderColor: P.TT_BD, borderWidth: 1,
+        titleColor: P.TEXT, bodyColor: P.TEXT, padding: 10, cornerRadius: 8, displayColors: false
+      }
+    },
+    scales: {
+      x: { grid: { color: P.GRID, drawBorder: false }, ticks: { color: P.MUTED, font: { size: 11 } } },
+      y: { grid: { color: P.GRID, drawBorder: false }, ticks: { color: P.MUTED, font: { size: 11 } } }
+    }
+  };
+}
+
+function ChartBox({ type, data, options, height }) {
+  const canvas = useRef(null);
+  const chart = useRef(null);
+  useEffect(() => {
+    if (!canvas.current || typeof ChartJS === "undefined") return;
+    chart.current = new ChartJS(canvas.current, {
+      type: type,
+      data: data,
+      options: options || BASE()
+    });
+    return () => { if (chart.current) chart.current.destroy(); };
+  }, [type, JSON.stringify(data)]);
+  return (
+    <div style={{ height: height || 240, position: "relative" }}>
+      <canvas ref={canvas}></canvas>
+    </div>
+  );
+}
+
+const VERDICT_LABEL = {
+  "no discount claimed": "No claim",
+  "unverifiable (no reference price)": "Unverifiable",
+  "consistent (no history yet)": "No history yet",
+  "no real price drop": "No real drop",
+  "verified (price fell)": "Verified drop"
+};
+
+function Kpi({ label, value, hint }) {
+  return (
+    <div className="kpi">
+      <div className="label">{label}</div>
+      <div className="value">{typeof value === "number" ? nf.format(value) : value}</div>
+      <div className="hint">{hint}</div>
+    </div>
+  );
+}
+
+function VerdictDonut({ data }) {
+  if (!data) return null;
+  const slices = data.claims.map(c => ({
+    name: VERDICT_LABEL[c.verdict] || c.verdict,
+    value: c.claims
+  }));
+  const total = data.claims_total;
+  const chart = {
+    labels: slices.map(s => s.name),
+    datasets: [{
+      data: slices.map(s => s.value),
+      backgroundColor: slices.map(s => verdictColor(s.name)),
+      borderWidth: 0
+    }]
+  };
+  const opts = {
+    ...BASE(),
+    cutout: "62%",
+    scales: {},
+    plugins: {
+      ...BASE().plugins,
+      tooltip: {
+        ...BASE().plugins.tooltip,
+        callbacks: {
+          label: (ctx) => ctx.label + ": " + nf.format(ctx.parsed) +
+                          " (" + ((ctx.parsed / total) * 100).toFixed(1) + "%)"
+        }
+      }
+    }
+  };
+  return (
+    <div className="card">
+      <h2>Discount audit verdicts</h2>
+      <p className="sub">
+        {nf.format(total)} of {nf.format(total + data.no_claim)} current prices claimed a
+        discount. Each claim was recomputed from the product's own price history.
+        The other {nf.format(data.no_claim)} claimed nothing.
+      </p>
+      <ChartBox type="doughnut" data={chart} options={opts} height={230} />
+      <div className="legend">
+        {slices.map((s, i) => (
+          <div className="row" key={i}>
+            <span className="sw" style={{ background: verdictColor(s.name) }}></span>
+            <span>{s.name}</span>
+            <span className="ct">{nf.format(s.value)} · {((s.value / total) * 100).toFixed(1)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SourceBars({ data }) {
+  if (!data) return null;
+  const chart = {
+    labels: data.map(d => d.source),
+    datasets: [{ data: data.map(d => d.products), backgroundColor: P.BLUE, borderRadius: 6, barThickness: 16 }]
+  };
+  const opts = {
+    ...BASE(),
+    indexAxis: "y",
+    plugins: {
+      ...BASE().plugins,
+      tooltip: {
+        ...BASE().plugins.tooltip,
+        callbacks: { label: (ctx) => nf.format(ctx.parsed.x) + " products" }
+      }
+    },
+    scales: {
+      x: { grid: { color: P.GRID, drawBorder: false }, ticks: { color: P.MUTED, font: { size: 11 }, callback: (v) => nf.format(v) } },
+      y: { grid: { display: false }, ticks: { color: P.MUTED, font: { size: 11 } } }
+    }
+  };
+  return (
+    <div className="card">
+      <h2>Products per source</h2>
+      <p className="sub">Distinct products in the warehouse, grouped by the source they came from.</p>
+      <ChartBox type="bar" data={chart} options={opts} height={230} />
+    </div>
+  );
+}
+
+function PairsScatter({ data }) {
+  if (!data) return null;
+  const chart = {
+    datasets: [{
+      label: "pairs",
+      data: data.map(d => ({ x: d.similarity, y: d.gap_pct })),
+      backgroundColor: P.SCATTER,
+      pointRadius: 5, pointHoverRadius: 7
+    }]
+  };
+  const opts = {
+    ...BASE(),
+    plugins: {
+      ...BASE().plugins,
+      tooltip: {
+        ...BASE().plugins.tooltip,
+        callbacks: {
+          label: (ctx) => "similarity " + ctx.parsed.x + " · gap " + ctx.parsed.y + "%"
+        }
+      }
+    },
+    scales: {
+      x: { min: 0, max: 1, title: { display: true, text: "title similarity", color: P.MUTED, font: { size: 11 } },
+           grid: { color: P.GRID }, ticks: { color: P.MUTED, font: { size: 11 } } },
+      y: { title: { display: true, text: "price gap %", color: P.MUTED, font: { size: 11 } },
+           grid: { color: P.GRID }, ticks: { color: P.MUTED, font: { size: 11 }, callback: (v) => v + "%" } }
+    }
+  };
+  return (
+    <div className="card">
+      <h2>Match quality vs price gap</h2>
+      <p className="sub">
+        Each dot is one cross-store pair: how similar the two titles are (x) against how far
+        apart their prices are (y). A big gap on a weak match is a pair worth re-checking.
+      </p>
+      <ChartBox type="scatter" data={chart} options={opts} height={230} />
+    </div>
+  );
+}
+
+function HistoryLine({ products }) {
+  const [key, setKey] = useState(null);
+  const [series, setSeries] = useState(null);
+  const [note, setNote] = useState("");
+
+  useEffect(() => {
+    if (products && products.length && key === null) setKey(products[0].product_key);
+  }, [products, key]);
+
+  useEffect(() => {
+    if (key === null) return;
+    setNote("loading…");
+    get("/api/history/" + key)
+      .then(d => { setSeries(d.points); setNote(d.points.length ? "" : "no snapshots for this product"); })
+      .catch(e => { setSeries([]); setNote(e.message); });
+  }, [key]);
+
+  const chart = {
+    labels: (series || []).map(p => p.day),
+    datasets: [
+      { label: "avg price", data: (series || []).map(p => p.avg),
+        borderColor: P.BLUE, backgroundColor: P.FILL, fill: true,
+        borderWidth: 2, pointRadius: 0, tension: 0.25 },
+      { label: "lowest", data: (series || []).map(p => p.low),
+        borderColor: P.GREEN, borderWidth: 1.4, borderDash: [4, 3], pointRadius: 0, tension: 0.25 }
+    ]
+  };
+  const opts = {
+    ...BASE(),
+    plugins: {
+      ...BASE().plugins,
+      legend: { display: true, labels: { color: P.MUTED, boxWidth: 10, font: { size: 11 } } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: P.MUTED, font: { size: 10 }, maxTicksLimit: 7 } },
+      y: { grid: { color: P.GRID }, ticks: { color: P.MUTED, font: { size: 10 } } }
+    }
+  };
+
+  return (
+    <div className="card">
+      <h2>Price history</h2>
+      <p className="sub">Every snapshot of one product over time, straight from the fact table.</p>
+      <select value={key || ""} onChange={e => setKey(Number(e.target.value))}>
+        {(products || []).map(p => (
+          <option key={p.product_key} value={p.product_key}>
+            #{p.product_key} · {p.source_name} · {p.category} · {p.snapshot_count} snapshots
+          </option>
+        ))}
+      </select>
+      <div style={{ marginTop: 12 }}>
+        <ChartBox type="line" data={chart} options={opts} height={220} />
+        {note ? <p className="sub" style={{ marginTop: 8 }}>{note}</p> : null}
+      </div>
+    </div>
+  );
+}
+
+function GapsTable({ rows }) {
+  if (!rows) return null;
+  return (
+    <div className="card">
+      <h2>Largest cross-store price gaps</h2>
+      <p className="sub">
+        Products matched across two stores, ranked by the percentage gap between their latest
+        prices. Product titles and absolute prices are masked; only aggregates are published.
+      </p>
+      <div className="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Category</th><th>Cheaper at</th>
+            <th className="r">Gap</th><th className="r">Match</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.rank}>
+              <td>{r.rank}</td>
+              <td>{r.category}</td>
+              <td>{r.cheaper_at}</td>
+              <td className="r">{r.gap_pct.toFixed(1)}%</td>
+              <td className="r">{r.match.toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [theme, setTheme] = useState(() => localStorage.getItem("theme") || "light");
+  const [state, setState] = useState({ loading: true, error: null });
+
+  usePalette(theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  const [nonce, setNonce] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const paths = ["/api/kpis", "/api/sources", "/api/verdicts",
+                   "/api/gaps?limit=8", "/api/pairs", "/api/products?limit=25"];
+    Promise.allSettled(paths.map(get)).then(results => {
+      if (!alive) return;
+      const ok = results.map(r => r.status === "fulfilled" ? r.value : null);
+      const failed = results.filter(r => r.status === "rejected");
+      if (failed.length === paths.length) {
+        setState({ loading: false, error: "API not reachable", kpis: null, sources: null,
+                   verdicts: null, gaps: null, pairs: null, products: null });
+        setTimeout(() => { if (alive) setNonce(n => (n < 6 ? n + 1 : n)); }, 1500);
+        return;
+      }
+      const [kpis, sources, verdicts, gaps, pairs, products] = ok;
+      setState({ loading: false,
+                 error: failed.length ? failed.length + " panel(s) did not load" : null,
+                 kpis, sources, verdicts, gaps, pairs, products });
+    });
+    return () => { alive = false; };
+  }, [nonce]);
+  const { loading, error, kpis, sources, verdicts, gaps, pairs, products } = state;
+  const verifiedRow = verdicts ? verdicts.claims.find(c => (VERDICT_LABEL[c.verdict] || "") === "Verified drop") : null;
+  const verified = verifiedRow ? verifiedRow.claims : null;
+
+  return (
+    <div className="wrap" key={theme}>
+      <div className="topbar">
+        <div className="eyebrow">DEPI Graduation Project · Data Engineering</div>
+        <button className="toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
+          {theme === "dark" ? "Light mode" : "Dark mode"}
+        </button>
+      </div>
+      <h1>E-Commerce Price Intelligence</h1>
+      <p className="lede">
+        A five-source price warehouse built with Postgres, Airflow and scikit-learn: products
+        and price snapshots collected, cleaned, matched across stores, and every discount claim
+        recomputed from real price history. React front end, FastAPI over the warehouse.
+      </p>
+      <div className="meta">
+        <span>Live from <b>{API}</b></span>
+        <span>Views <b>v_dashboard_kpis · v_latest_price · v_discount_audit · v_price_comparison</b></span>
+      </div>
+
+      {error ? (
+        <div className="err" style={{ marginTop: 18 }}>
+          {error}. Open this page through the API, not as a file:
+          run <code>uvicorn main:app --port 8000</code> inside <code>api</code>, then go to
+          <code>http://127.0.0.1:8000/</code>.
+          <button className="toggle" style={{ marginLeft: 12 }}
+                  onClick={() => setNonce(n => n + 1)}>Retry</button>
+        </div>
+      ) : null}
+
+      {loading ? <p className="sub" style={{ marginTop: 24 }}>loading…</p> : null}
+
+      {kpis ? (
+        <div className="kpis">
+          <Kpi label="Products tracked" value={kpis.products} hint="dwh.dim_product" />
+          <Kpi label="Price snapshots" value={kpis.price_snapshots} hint="dwh.fact_price_snapshot" />
+          <Kpi label="Sources" value={kpis.sources} hint="scrapers + open datasets" />
+          <Kpi label="Flagged products" value={kpis.flagged_products} hint="dwh.price_anomaly" />
+          <Kpi label="Cross-store pairs" value={kpis.comparable_pairs} hint="same product, two stores" />
+          <Kpi label="Verified drops" value={verified === null ? "—" : verified} hint="the price actually fell" />
+        </div>
+      ) : null}
+
+      <div className="grid">
+        <VerdictDonut data={verdicts} />
+        <SourceBars data={sources} />
+      </div>
+
+      <div className="grid">
+        <HistoryLine products={products} />
+        <PairsScatter data={pairs} />
+      </div>
+
+      <GapsTable rows={gaps} />
+
+      <div className="foot">
+        <span>Source: ecommerce_dw on PostgreSQL, dwh schema. Aggregates only.</span>
+        <span>React 18 · Chart.js · FastAPI</span>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>

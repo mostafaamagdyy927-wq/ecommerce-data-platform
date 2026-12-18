@@ -1,0 +1,4 @@
+fastapi>=0.115,<1
+uvicorn>=0.34,<1
+pg8000>=1.31,<2
+# psycopg2-binary>=2.9,<3   # optional: faster, but needs a prebuilt wheel for your Python
